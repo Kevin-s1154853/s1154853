@@ -1,13 +1,16 @@
 # 以 Siamese Network 進行影像相似度與度量學習
 
 **EEB532 圖形識別 · 期末專題 · Topic 1**
+
 學生：林晏辰 · 學號：s1154853
 
 本專題執行、解析並延伸 PyTorch 官方的
 [Siamese Network 範例](https://github.com/pytorch/examples/tree/main/siamese_network)。
 這個網路的任務是判斷兩張影像是否屬於同一類別。我先重現原始程式在 MNIST 上的結果，再加入幾組實驗，檢驗模型學到的相似度在三種情況下是否依然有效：換成較難的資料集、改用另一種方式合併兩個分支，以及測試訓練時從未看過的類別。
 
-完整報告：[`index.html`](index.html)（請用瀏覽器開啟，或啟用 GitHub Pages）。
+* 完整報告（GitHub Pages）：https://kevin-s1154853.github.io/s1154853/
+* 示範影片：https://youtu.be/OuVKyBJD62A
+* 期末簡報：[`slides/Siamese_Network_s1154853_zh.pptx`](slides/Siamese_Network_s1154853_zh.pptx)
 
 ## Repository 內容
 
