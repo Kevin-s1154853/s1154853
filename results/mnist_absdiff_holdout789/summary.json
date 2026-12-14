@@ -1,0 +1,31 @@
+{
+  "run": "mnist_absdiff_holdout789",
+  "dataset": "mnist",
+  "head": "absdiff",
+  "holdout": "7,8,9",
+  "epochs": 14,
+  "seed": 1,
+  "train_time_s": 279.6,
+  "seen_acc": 0.9972,
+  "seen_auc": 0.9997,
+  "seen_errors": "28/10000",
+  "unseen_acc": 0.6036,
+  "unseen_auc": 0.6433,
+  "unseen_errors": "3964/10000",
+  "args": {
+    "dataset": "mnist",
+    "head": "absdiff",
+    "holdout": "7,8,9",
+    "epochs": 14,
+    "batch_size": 64,
+    "lr": 1.0,
+    "gamma": 0.7,
+    "train_pairs": 60000,
+    "test_pairs": 10000,
+    "seed": 1,
+    "data": "../data",
+    "out": "results",
+    "name": null,
+    "log_every": 100
+  }
+}

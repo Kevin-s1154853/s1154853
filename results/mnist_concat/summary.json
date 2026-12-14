@@ -1,0 +1,28 @@
+{
+  "run": "mnist_concat",
+  "dataset": "mnist",
+  "head": "concat",
+  "holdout": "",
+  "epochs": 14,
+  "seed": 1,
+  "train_time_s": 270.4,
+  "seen_acc": 0.9956,
+  "seen_auc": 0.9998,
+  "seen_errors": "44/10000",
+  "args": {
+    "dataset": "mnist",
+    "head": "concat",
+    "holdout": "",
+    "epochs": 14,
+    "batch_size": 64,
+    "lr": 1.0,
+    "gamma": 0.7,
+    "train_pairs": 60000,
+    "test_pairs": 10000,
+    "seed": 1,
+    "data": "../data",
+    "out": "results",
+    "name": null,
+    "log_every": 100
+  }
+}

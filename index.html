@@ -1,0 +1,525 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="EEB532 圖形識別期末專題報告：以 Siamese network 進行影像相似度與度量學習。">
+  <title>以 Siamese Network 進行影像相似度與度量學習 | EEB532 期末專題</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #faf9f5;
+      --white: #fffefa;
+      --ink: #172924;
+      --muted: #455b52;
+      --line: #d6dfd6;
+      --accent: #27634d;
+      --accent-light: #e9f1e8;
+      --sidebar: #152d27;
+      --on-dark: #eaf4eb;
+      --dark-muted: #baccc0;
+      --sidebar-width: 16rem;
+      --serif: Georgia, 'Times New Roman', serif;
+      --sans: system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); font: 1rem/1.65 var(--sans); }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    a:hover { text-decoration-thickness: .14em; }
+    :focus-visible { outline: 2px solid currentColor; outline-offset: .25rem; }
+    .skip { position: fixed; z-index: 5; top: 1rem; left: 1rem; padding: .5rem 1rem; background: var(--white); transform: translateY(-200%); }
+    .skip:focus { transform: translateY(0); }
+    h1, h2, h3, p, ul, ol, dl, figure { margin: 0; }
+    h1, h2, .result h3 { font-family: var(--serif); line-height: 1.1; }
+    h1 { font-size: clamp(2.65rem, 5.2vw, 5.1rem); letter-spacing: -.055em; max-width: 14em; }
+    h1 em { display: inline-block; color: var(--accent); font-weight: 400; }
+    h2 { font-size: clamp(2rem, 3.6vw, 3.05rem); letter-spacing: -.037em; margin-bottom: 1.12rem; }
+    h3 { font-size: 1.075rem; line-height: 1.38; }
+    p + p { margin-top: .85rem; }
+    [hidden] { display: none !important; }
+
+    .sidebar {
+      position: fixed; inset: 0 auto 0 0; width: var(--sidebar-width);
+      display: flex; flex-direction: column; overflow-y: auto;
+      padding: 1.75rem 1.3rem; background: var(--sidebar); color: var(--on-dark);
+    }
+    .sidebar a { color: inherit; }
+    .brand { display: flex; gap: .85rem; align-items: center; text-decoration: none; }
+    .brand-mark { display: grid; place-items: center; width: 2.55rem; height: 2.55rem; flex: none; border-radius: .65rem; background: #c7ddc3; color: var(--sidebar); font: 700 .84rem var(--sans); letter-spacing: .035em; }
+    .brand strong, .brand small { display: block; }
+    .brand strong { font-size: .96rem; }
+    .brand small { color: var(--dark-muted); font-size: .79rem; }
+    .nav-title { margin: 1.5rem 0 .75rem; padding: 1.25rem .55rem 0; border-top: 1px solid #496159; color: var(--dark-muted); font-size: .75rem; letter-spacing: .14em; text-transform: uppercase; }
+    .nav-list { list-style: none; padding: 0; display: grid; gap: .12rem; }
+    .nav-list a { display: block; padding: .38rem .58rem; border-radius: .3rem; font-size: .89rem; text-decoration: none; }
+    .nav-list a:hover, .nav-list a[aria-current="location"] { background: #304941; }
+    .sidebar-note { margin-top: auto; padding: 1.12rem .55rem 0; color: var(--dark-muted); font-size: .84rem; }
+    .sidebar-note p { padding-top: 1rem; border-top: 1px solid #496159; }
+    .sidebar-note strong { color: var(--on-dark); }
+    .menu-toggle { display: none; }
+    main { margin-left: var(--sidebar-width); }
+    .report { width: min(100% - 5.5rem, 63rem); margin: auto; }
+    section { padding-block: clamp(2.6rem, 5.5vw, 4.6rem); border-bottom: 1px solid var(--line); scroll-margin-top: 1.1rem; }
+    .overview { padding-top: clamp(3rem, 7.3vw, 6.1rem); }
+    .eyebrow { margin-bottom: 1.05rem; color: var(--accent); font-size: .78rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; }
+    .lead { max-width: 40rem; margin-top: 1.65rem; font-size: clamp(1.08rem, 2vw, 1.3rem); color: var(--muted); }
+    .meta { display: flex; flex-wrap: wrap; gap: .6rem 1.7rem; margin: 1.6rem 0 1.65rem; font-size: .9rem; }
+    .meta div { display: flex; flex-wrap: wrap; gap: .24rem .5rem; }
+    dt { font-weight: 700; }
+    dd { margin: 0; color: var(--muted); }
+    .note { padding: 1.02rem 1.2rem; border-left: .25rem solid var(--accent); border-radius: 0 .55rem .55rem 0; background: var(--accent-light); }
+    .note p { margin-top: .35rem; }
+    .intro { max-width: 49rem; color: var(--muted); }
+    .columns { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; margin-top: 1.25rem; }
+    .panel { padding: 1.1rem 1.25rem; background: var(--white); border: 1px solid var(--line); border-radius: .55rem; }
+    .panel p { margin-top: .45rem; }
+    .tag { color: var(--accent); font-size: .8rem; font-weight: 750; letter-spacing: .075em; text-transform: uppercase; }
+    .panel .tag { margin: 0 0 .3rem; }
+    .profile { margin-top: .8rem; }
+    .profile div { padding: .56rem 0; }
+    .profile div + div { border-top: 1px solid var(--line); }
+    .profile dd { overflow-wrap: anywhere; }
+    .panel ul, .steps, .references { padding-left: 1.25rem; }
+    .panel ul { margin-top: .55rem; }
+    li + li { margin-top: .35rem; }
+    .nav-list li + li { margin: 0; }
+    .flow { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .65rem; list-style: none; margin: 1.3rem 0; padding: 0; counter-reset: flow; }
+    .flow li { margin: 0; padding: .8rem .9rem; border: 1px solid var(--line); border-radius: .45rem; background: var(--accent-light); counter-increment: flow; }
+    .flow li::before { content: counter(flow, decimal-leading-zero); color: var(--accent); font-size: .78rem; font-weight: 750; display: block; }
+    .flow strong { display: block; }
+    .flow span { display: block; font-size: .89rem; color: var(--muted); }
+    .method-details { margin-top: 1.25rem; }
+    .table-wrap { margin-top: .65rem; overflow-x: auto; }
+    table { border-collapse: collapse; width: 100%; background: var(--white); }
+    th, td { padding: .68rem .85rem; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+    thead th { background: var(--accent-light); }
+    .result-list { display: grid; gap: 1.15rem; margin-top: 1.3rem; }
+    .result { padding: 1.2rem 1.35rem 1.35rem; border: 1px solid var(--line); background: var(--white); border-radius: .65rem; }
+    .result h3 { margin-top: .28rem; font-size: clamp(1.37rem, 2.6vw, 1.8rem); }
+    .result figure { margin-top: .9rem; }
+    .placeholder {
+      min-height: 9rem; display: grid; align-content: center; justify-items: center; gap: .32rem;
+      text-align: center; padding: 1.25rem; border-radius: .42rem; color: var(--muted); border: 1px dashed #9eafa2;
+      background: repeating-linear-gradient(90deg, transparent 0 calc(12.5% - 1px), #dfE8df calc(12.5% - 1px) 12.5%), #f5f8f2;
+    }
+    .placeholder span { background: #f5f8f2; padding-inline: .45rem; }
+    .placeholder strong { color: var(--ink); }
+    .figure-link { display: block; }
+    .figure-link img { display: block; width: 100%; max-height: 36rem; object-fit: contain; background: #f2f5ef; border-radius: .42rem; }
+    figcaption { margin-top: .65rem; color: var(--muted); font-size: .92rem; }
+    .writeups { display: grid; gap: .8rem; margin-top: 1.25rem; }
+    .steps, .references { margin-top: .65rem; }
+    .steps li { padding: .12rem 0; }
+    pre { overflow-x: auto; padding: .95rem 1.15rem; margin: 1rem 0; border-radius: .55rem; background: var(--sidebar); color: var(--on-dark); }
+    code { font-family: ui-monospace, Consolas, monospace; font-size: .87em; overflow-wrap: anywhere; }
+    pre code { overflow-wrap: normal; }
+    .resources { margin-top: 1.2rem; }
+    .resources ul { list-style: none; padding: 0; margin-top: .45rem; display: grid; gap: .3rem; }
+    .resources li { margin: 0; }
+    .resources span { color: var(--muted); }
+    footer { padding: 1.35rem 0 2.65rem; font-size: .88rem; color: var(--muted); }
+    @media (max-width: 63rem) {
+      .report { width: min(100% - 3.5rem, 63rem); }
+      .flow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 48rem) {
+      .sidebar { position: static; width: auto; display: block; padding: .8rem 1rem; }
+      .sidebar-top { display: flex; align-items: center; justify-content: space-between; gap: .8rem; }
+      .menu-toggle { display: inline-block; background: transparent; color: inherit; border: 1px solid #82998b; border-radius: .35rem; padding: .43rem .7rem; font: inherit; font-size: .88rem; cursor: pointer; }
+      .nav-title { display: none; }
+      .nav-list { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: .75rem; }
+      .sidebar nav[data-collapsed="true"] { display: none; }
+      .sidebar-note { display: none; }
+      main { margin-left: 0; }
+      .report { width: calc(100% - 2rem); }
+    }
+    @media (max-width: 31rem) {
+      .columns { grid-template-columns: 1fr; }
+      .meta div { display: block; }
+      .result { padding: .85rem; }
+    }
+    @media print {
+      .sidebar, .skip { display: none; }
+      main { margin-left: 0; }
+      .report { width: 100%; }
+      section { padding: 1rem 0; break-inside: auto; }
+      h2, h3 { break-after: avoid; }
+      .panel, figure, tr { break-inside: avoid; }
+      pre { white-space: pre-wrap; background: #f1f1f1; color: #182522; }
+      body { background: white; }
+    }
+  </style>
+</head>
+<body>
+  <a class="skip" href="#overview">跳至報告內容</a>
+  <aside class="sidebar" aria-label="報告導覽">
+    <div class="sidebar-top">
+      <a class="brand" href="#overview">
+        <span class="brand-mark" aria-hidden="true">PR</span>
+        <span><strong>EEB532 期末專題</strong><small>圖形識別</small></span>
+      </a>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="report-nav" aria-expanded="true" hidden>目錄</button>
+    </div>
+
+    <nav id="report-nav" aria-label="報告章節">
+      <p class="nav-title">專題報告</p>
+      <ol class="nav-list">
+        <li><a href="#overview">概述</a></li>
+        <li><a href="#questions">研究問題</a></li>
+        <li><a href="#dataset">資料集</a></li>
+        <li><a href="#methods">研究方法</a></li>
+        <li><a href="#results">結果與圖表</a></li>
+        <li><a href="#discussion">討論</a></li>
+        <li><a href="#learning">學習心得</a></li>
+        <li><a href="#conclusion">結論</a></li>
+        <li><a href="#reproduce">重現方式</a></li>
+        <li><a href="#references">參考文獻</a></li>
+      </ol>
+    </nav>
+
+    <div class="sidebar-note"><p><strong>個人專題</strong><br>Topic 1 · 影像相似度與度量學習</p></div>
+  </aside>
+
+  <main>
+    <article class="report">
+      <section class="overview" id="overview" aria-labelledby="report-title">
+        <p class="eyebrow">Pattern Recognition / Final Project / Topic 1</p>
+        <h1 id="report-title">影像相似度與度量學習 <em>以 Siamese Network 實作</em></h1>
+        <p class="lead">Siamese 網路能多準確地判斷兩張影像是否屬於同一類別？對於訓練時從未看過的類別，它學到的相似度是否仍然有效？</p>
+        <dl class="meta">
+          <div><dt>學生</dt><dd>林晏辰</dd></div>
+          <div><dt>學號</dt><dd>s1154853</dd></div>
+          <div><dt>工具</dt><dd>Python 3.14 · PyTorch 2.15 · RTX 4070</dd></div>
+        </dl>
+        <div class="note">
+          <strong>摘要</strong>
+          <p>我執行了 PyTorch 官方的 Siamese network 範例，重現其在 MNIST 上的結果（pair 準確率 99.56%），並加入固定測試 pair、Fashion-MNIST、另一種分支合併方式，以及未見類別的 holdout 測試。訓練時排除的數字，其準確率降至 73.02%，顯示模型學到的相似度在很大程度上綁定於訓練類別。</p>
+        </div>
+      </section>
+
+      <section id="questions" aria-labelledby="questions-title">
+        <p class="eyebrow">Background</p>
+        <h2 id="questions-title">前言</h2>
+        <p class="intro">Siamese 網路讓兩張影像通過同一個共享權重的網路，因此兩者會被映射到同一個 embedding 空間。接著由一個小型的 head 比較兩個 embedding，輸出 0 到 1 之間的相似度分數。模型學的不是預測固定的類別，而是判斷兩個輸入是否相符。理論上，這讓它能比較從未看過的類別，這也是 Koch et al. (2015) 的核心想法。</p>
+        <div class="columns">
+          <div class="panel">
+            <p class="tag">研究問題 1</p>
+            <h3>網路能多準確地區分同類與不同類的 pair？</h3>
+            <p>在固定的測試 pair 上計算準確率、ROC-AUC 與分數分布，並比較簡單的資料集（MNIST）與較難的資料集（Fashion-MNIST）。</p>
+          </div>
+          <div class="panel">
+            <p class="tag">研究問題 2</p>
+            <h3>學到的相似度對沒看過的類別是否有效？</h3>
+            <p>只用數字 0–6 訓練，再以數字 7、8、9 的 pair 測試。並比較原始的串接 head 與 Koch et al. 使用的 <code>|f1 − f2|</code> head。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="dataset" aria-labelledby="dataset-title">
+        <p class="eyebrow">Data</p>
+        <h2 id="dataset-title">資料集與前處理</h2>
+        <p class="intro">兩個資料集都透過 torchvision 自動下載。模型的輸入是影像 pair，而不是單張影像。</p>
+        <div class="columns">
+          <div class="panel">
+            <h3>資料概況</h3>
+            <dl class="profile">
+              <div><dt>來源與授權</dt><dd>MNIST（LeCun et al.，透過 torchvision）與 Fashion-MNIST（Xiao et al., 2017，MIT 授權）</dd></div>
+              <div><dt>訓練影像</dt><dd>每個資料集 60,000 張（10 個類別）。Holdout 實驗只使用數字 0–6，共 41,935 張。</dd></div>
+              <div><dt>測試影像</dt><dd>每個資料集 10,000 張。數字 7、8、9 共 3,011 張，用於未見類別測試。</dd></div>
+              <div><dt>模型輸入</dt><dd>1 × 28 × 28 灰階影像組成的 pair</dd></div>
+            </dl>
+          </div>
+          <div class="panel">
+            <h3>前處理與 pair 產生</h3>
+            <ul>
+              <li>像素值從 0–255 縮放到 0–1，與 <code>main.py</code> 的 <code>transforms.ToTensor()</code> 相同。未做縮放、裁切或資料增強。</li>
+              <li>訓練：每個 epoch 重新隨機產生 60,000 組 pair，一半同類（目標值 1）、一半不同類（目標值 0）。</li>
+              <li>測試：以 seed 12345 只產生一次 10,000 組平衡的 pair，所有 epoch 與實驗都重複使用。原始程式每次都會重新隨機產生測試 pair。</li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="methods" aria-labelledby="methods-title">
+        <p class="eyebrow">Approach</p>
+        <h2 id="methods-title">研究方法</h2>
+        <ol class="flow" aria-label="實驗流程">
+          <li><strong>執行原始程式</strong><span>main.py，MNIST，14 個 epoch</span></li>
+          <li><strong>固定評估方式</strong><span>每組實驗使用同一批 10,000 組測試 pair</span></li>
+          <li><strong>執行延伸實驗</strong><span>資料集、head 與 holdout 的變化</span></li>
+          <li><strong>分析結果</strong><span>準確率、AUC、分數、t-SNE、錯誤案例</span></li>
+        </ol>
+        <div class="columns">
+          <div class="panel">
+            <h3>共享權重的分支與 embedding</h3>
+            <p>兩張影像都經過同一個 <code>forward_once()</code> 函式：一個隨機初始化的 ResNet-18，第一層卷積改為單通道，並移除分類層。每張影像會變成一個 512 維的 embedding。因為權重是共享的，兩個 embedding 可以直接比較。</p>
+          </div>
+          <div class="panel">
+            <h3>相似度分數與訓練損失</h3>
+            <p>原始 head 將兩個 embedding 串接成 1,024 個數值；<code>absdiff</code> 版本則使用 <code>|f1 − f2|</code>。接著經過兩層線性層與 sigmoid 產生分數。訓練時以二元交叉熵（<code>nn.BCELoss</code>）比較分數與 1/0 的目標值，分數大於 0.5 即預測為「同一類」。</p>
+          </div>
+        </div>
+        <div class="method-details">
+          <h3>訓練設定</h3>
+          <div class="table-wrap">
+            <table aria-label="訓練設定">
+              <thead><tr><th scope="col">設定</th><th scope="col">使用值</th></tr></thead>
+              <tbody>
+                <tr><th scope="row">Embedding 維度與影像大小</th><td>每張影像 512 維；輸入 1 × 28 × 28</td></tr>
+                <tr><th scope="row">Epoch 數與 batch size</th><td>14 個 epoch；batch size 64；每個 epoch 60,000 組訓練 pair</td></tr>
+                <tr><th scope="row">最佳化器與學習率</th><td>Adadelta，lr 1.0；StepLR，每個 epoch gamma 0.7</td></tr>
+                <tr><th scope="row">隨機種子與模型檢查點</th><td>訓練 seed 1；測試 pair seed 12345；使用第 14 個 epoch 的最終模型；每個 epoch 記錄指標</td></tr>
+                <tr><th scope="row">實作</th><td>pytorch/examples 的 <code>main.py</code>（未修改），以及我撰寫的 <code>experiments.py</code>（模型、損失函數、最佳化器與排程皆相同）</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="method-details">
+          <h3>實驗設計</h3>
+          <div class="table-wrap">
+            <table aria-label="實驗設計">
+              <thead><tr><th scope="col">實驗</th><th scope="col">資料集</th><th scope="col">Head</th><th scope="col">訓練類別</th><th scope="col">回答的問題</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>mnist_concat</code></th><td>MNIST</td><td>串接</td><td>全部 10 類</td><td>以固定 pair 重現原始結果</td></tr>
+                <tr><th scope="row"><code>fashion_concat</code></th><td>Fashion-MNIST</td><td>串接</td><td>全部 10 類</td><td>RQ1：資料集難度的影響</td></tr>
+                <tr><th scope="row"><code>fashion_absdiff</code></th><td>Fashion-MNIST</td><td>|f1 − f2|</td><td>全部 10 類</td><td>RQ1：head 的影響</td></tr>
+                <tr><th scope="row"><code>mnist_concat_holdout789</code></th><td>MNIST</td><td>串接</td><td>0–6</td><td>RQ2：未見類別</td></tr>
+                <tr><th scope="row"><code>mnist_absdiff_holdout789</code></th><td>MNIST</td><td>|f1 − f2|</td><td>0–6</td><td>RQ2：head 對未見類別的影響</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <section id="results" aria-labelledby="results-title">
+        <p class="eyebrow">Results</p>
+        <h2 id="results-title">結果與分析</h2>
+        <p class="intro">所有測試集的 pair 都是同類、不同類各半，因此隨機猜測的準確率為 50%。每種設定都以 seed 1 執行一次。</p>
+        <div class="method-details">
+          <div class="table-wrap">
+            <table aria-label="實驗結果">
+              <thead><tr><th scope="col">實驗</th><th scope="col">測試 pair</th><th scope="col">準確率</th><th scope="col">ROC-AUC</th><th scope="col">錯誤數</th></tr></thead>
+              <tbody>
+                <tr><th scope="row"><code>main.py</code>（原始）</th><td>隨機，全部數字</td><td>99.55%</td><td>–</td><td>45 / 10,000</td></tr>
+                <tr><th scope="row"><code>mnist_concat</code></th><td>固定，全部數字</td><td>99.56%</td><td>0.9998</td><td>44 / 10,000</td></tr>
+                <tr><th scope="row"><code>fashion_concat</code></th><td>固定，全部衣物</td><td>94.83%</td><td>0.9903</td><td>517 / 10,000</td></tr>
+                <tr><th scope="row"><code>fashion_absdiff</code></th><td>固定，全部衣物</td><td>94.57%</td><td>0.9890</td><td>543 / 10,000</td></tr>
+                <tr><th scope="row" rowspan="2"><code>mnist_concat_holdout789</code></th><td>看過的數字 0–6</td><td>99.76%</td><td>1.0000</td><td>24 / 10,000</td></tr>
+                <tr><td><strong>沒看過的數字 7–9</strong></td><td><strong>73.02%</strong></td><td><strong>0.7815</strong></td><td><strong>2,698 / 10,000</strong></td></tr>
+                <tr><th scope="row" rowspan="2"><code>mnist_absdiff_holdout789</code></th><td>看過的數字 0–6</td><td>99.72%</td><td>0.9997</td><td>28 / 10,000</td></tr>
+                <tr><td><strong>沒看過的數字 7–9</strong></td><td><strong>60.36%</strong></td><td><strong>0.6433</strong></td><td><strong>3,964 / 10,000</strong></td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="result-list">
+          <article class="result" id="figure-01">
+            <p class="tag">圖 1 · 訓練過程</p>
+            <h3>Loss 與測試準確率在訓練中如何變化？</h3>
+            <figure>
+              <div class="placeholder" data-figure="trainingCurves"><span><strong>加入 MNIST 訓練曲線</strong></span><span>results/mnist_concat/fig_curves.png</span></div>
+              <figcaption><code>mnist_concat</code> 在 14 個 epoch 中的訓練 loss、測試 loss（對數刻度）、測試準確率與 ROC-AUC。最終模型在固定測試 pair 上達到 99.56% 準確率與 0.9998 AUC，與原始程式的 99.55% 一致。</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-02">
+            <p class="tag">圖 2 · 研究問題 1</p>
+            <h3>同類與不同類的 pair 分得多開？</h3>
+            <figure>
+              <div class="placeholder" data-figure="fashionScores"><span><strong>加入 Fashion-MNIST 分數直方圖與 ROC 曲線</strong></span><span>results/fashion_concat/fig_scores_roc.png</span></div>
+              <figcaption>左：<code>fashion_concat</code> 中同類與不同類測試 pair 的相似度分數，以及 0.5 的判斷門檻。右：ROC 曲線（AUC 0.9903）。落在 0.5 錯誤一側的 pair，就是那 517 個錯誤。</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-03">
+            <p class="tag">圖 3 · 研究問題 1</p>
+            <h3>各類別在 embedding 空間中如何分布？</h3>
+            <figure>
+              <div class="placeholder" data-figure="fashionTsne"><span><strong>加入 Fashion-MNIST t-SNE</strong></span><span>results/fashion_concat/fig_tsne.png</span></div>
+              <figcaption>2,000 張 Fashion-MNIST 測試影像的 512 維 embedding 經 t-SNE 降維，依類別上色。在圖中互相重疊的類別，就是模型最容易混淆的類別。</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-04">
+            <p class="tag">圖 4 · 研究問題 2</p>
+            <h3>看過與沒看過的數字，分數有何不同？</h3>
+            <figure>
+              <div class="placeholder" data-figure="holdoutScores"><span><strong>加入 holdout 分數直方圖與 ROC 曲線</strong></span><span>results/mnist_concat_holdout789/fig_scores_roc.png</span></div>
+              <figcaption>以數字 0–6 訓練的模型之分數分布與 ROC 曲線。在看過的數字上 AUC 為 1.0000；在沒看過的數字 7、8、9 上降至 0.7815，準確率也從 99.76% 降到 73.02%。</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-05">
+            <p class="tag">圖 5 · 研究問題 2</p>
+            <h3>沒看過的數字落在 embedding 空間的哪裡？</h3>
+            <figure>
+              <div class="placeholder" data-figure="holdoutTsne"><span><strong>加入 holdout t-SNE</strong></span><span>results/mnist_concat_holdout789/fig_tsne.png</span></div>
+              <figcaption>Holdout 模型對 2,000 張 MNIST 測試影像的 embedding 做 t-SNE。沒看過的數字 7、8、9 以叉號標示。模型從未被訓練去安排這些數字的位置，因此它們能否自成一群，反映出相似度的可遷移程度。</figcaption>
+            </figure>
+          </article>
+          <article class="result" id="figure-06">
+            <p class="tag">圖 6 · 限制</p>
+            <h3>網路在哪些地方犯下最有把握的錯誤？</h3>
+            <figure>
+              <div class="placeholder" data-figure="failureCases"><span><strong>加入 Fashion-MNIST 錯誤案例</strong></span><span>results/fashion_concat/fig_failures_seen.png</span></div>
+              <figcaption><code>fashion_concat</code> 中分數離 0.5 最遠的 8 組錯誤測試 pair。每一欄是一組 pair，標示其真實關係與分數。</figcaption>
+            </figure>
+          </article>
+        </div>
+      </section>
+
+      <section id="discussion" aria-labelledby="discussion-title">
+        <h2 id="discussion-title">討論</h2>
+        <div class="writeups">
+          <div class="panel"><h3>Pair 區分能力與資料集難度（RQ1）</h3><p>在 MNIST 上，網路幾乎能完美區分同類與不同類的 pair：準確率 99.56%、AUC 0.9998，10,000 組中只錯 44 組。固定測試 pair 後，結果與原始程式（99.55%）相同，可見原程式回報的準確率是可靠的。換到 Fashion-MNIST 後，錯誤數增加到 517，最終測試 loss（0.141）約為訓練 loss（0.075）的兩倍，代表模型對新的衣物影像 pair 的泛化能力較差。</p></div>
+          <div class="panel"><h3>對未見類別的相似度（RQ2）</h3><p>Holdout 實驗給出了最明確的結果。以數字 0–6 訓練後，模型在這些數字上幾乎全對（99.76%），但在數字 7、8、9 的 pair 上只有 73.02%。雖然仍高於隨機猜測，代表學到的東西有一部分可以遷移，但大部分的相似度仍只適用於訓練類別。這與 Koch et al. 追求的目標相反：他們希望學到能套用到新類別的相似度。</p></div>
+          <div class="panel"><h3>串接與 |f1 − f2| 的比較</h3><p>我原本預期 <code>|f1 − f2|</code> head 的遷移能力會比較好，因為它只看兩個 embedding 之間的差異。在 Fashion-MNIST 上兩者幾乎相同（94.83% 與 94.57%）。但在沒看過的數字上，<code>|f1 − f2|</code> 明顯較差（60.36% 與 73.02%），其未見類別的測試 loss 也較高（1.26 與 0.74），代表它有許多錯誤是在高度自信的情況下發生的。可能的原因如下，但這些實驗無法證實：訓練類別只有 7 個，而 Koch et al. 使用數百種 Omniglot 字元訓練；我的 head 有兩層且沒有正規化或資料增強，與論文不同；每種設定都只跑一個 seed。</p></div>
+        </div>
+      </section>
+
+      <section id="learning" aria-labelledby="learning-title">
+        <h2 id="learning-title">學習心得</h2>
+        <div class="columns">
+          <div class="panel"><h3>閱讀程式碼</h3><p><code>main.py</code> 中的 <code>forward_once()</code> 讓我理解「共享權重」在實作上的意義：只有一個 ResNet，被呼叫兩次。<code>APP_MATCHER.__getitem__</code> 則讓我發現 pair 和標籤都是即時產生的，因此每次評估的測試 pair 都不一樣。</p></div>
+          <div class="panel"><h3>解讀實驗結果</h3><p>在訓練類別上接近 100% 的準確率，其實無法說明度量學習的效果。只有在訓練時排除的類別上測試，才能看出相似度真正的泛化程度。另外，要公平比較不同實驗，固定測試 pair 是必要的。</p></div>
+        </div>
+      </section>
+
+      <section id="conclusion" aria-labelledby="conclusion-title">
+        <h2 id="conclusion-title">結論</h2>
+        <div class="note"><p>PyTorch 的 Siamese network 能很好地比對訓練過的類別：在 MNIST 上 pair 準確率為 99.56%（圖 1），在較難的 Fashion-MNIST 上為 94.83%（圖 2、圖 3）。但其相似度只能部分遷移到未見類別：將數字 7、8、9 排除在訓練之外後，準確率降至 73.02%（圖 4、圖 5），而改用 <code>|f1 − f2|</code> head 也沒有改善。最重要的限制是每種設定只跑一次，且訓練類別數量少，因此不同 head 之間的差異需要重複實驗才能確認。</p></div>
+      </section>
+
+      <section id="reproduce" aria-labelledby="reproduce-title">
+        <p class="eyebrow">Code</p>
+        <h2 id="reproduce-title">程式碼與重現方式</h2>
+        <p class="intro">測試環境為 Windows 11、Python 3.14、PyTorch 2.15.0+cu134 與 NVIDIA GeForce RTX 4070。在此 GPU 上每組實驗約需 4.5–5 分鐘。MNIST 與 Fashion-MNIST 會自動下載到 <code>../data</code>。</p>
+        <ol class="steps">
+          <li>建立虛擬環境，安裝支援 CUDA 的 PyTorch，再安裝 <code>requirements.txt</code> 中的套件。</li>
+          <li>執行 <code>main.py</code>，重現原始範例。</li>
+          <li>以下列五種設定執行 <code>experiments.py</code>。每組實驗會將指標與圖表存到 <code>results/&lt;實驗名稱&gt;/</code>，並在 <code>results/summary.csv</code> 新增一列。</li>
+        </ol>
+        <pre><code>python -m venv .venv
+.venv\Scripts\Activate.ps1
+pip install torch torchvision --index-url https://download.pytorch.org/whl/cu134
+pip install -r requirements.txt
+
+python main.py --epochs 14 --save-model
+
+python -u experiments.py --dataset mnist   --head concat
+python -u experiments.py --dataset fashion --head concat
+python -u experiments.py --dataset fashion --head absdiff
+python -u experiments.py --dataset mnist   --head concat  --holdout 7,8,9
+python -u experiments.py --dataset mnist   --head absdiff --holdout 7,8,9</code></pre>
+        <div class="panel resources">
+          <h3>繳交資料</h3>
+          <ul>
+            <li><span data-resource="repository">GitHub repository 與 README · 見 README.md</span></li>
+            <li><span data-resource="slides">期末簡報 · slides/</span></li>
+            <li><span data-resource="supportingPaper">參考論文 · papers/</span></li>
+          </ul>
+        </div>
+      </section>
+
+      <section id="references" aria-labelledby="references-title">
+        <h2 id="references-title">參考文獻與個人貢獻</h2>
+        <ol class="references">
+          <li>Koch, G., Zemel, R., and Salakhutdinov, R. <a href="https://www.cs.cmu.edu/~rsalakhu/papers/oneshot1.pdf">Siamese Neural Networks for One-shot Image Recognition</a>. ICML Deep Learning Workshop, 2015.</li>
+          <li>Schroff, F., Kalenichenko, D., and Philbin, J. <a href="https://arxiv.org/abs/1503.03832">FaceNet: A Unified Embedding for Face Recognition and Clustering</a>. CVPR 2015.</li>
+          <li>He, K., Zhang, X., Ren, S., and Sun, J. <a href="https://arxiv.org/abs/1512.03385">Deep Residual Learning for Image Recognition</a>. CVPR 2016.</li>
+          <li>Xiao, H., Rasul, K., and Vollgraf, R. <a href="https://arxiv.org/abs/1708.07747">Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms</a>. 2017.</li>
+          <li>LeCun, Y., Bottou, L., Bengio, Y., and Haffner, P. Gradient-Based Learning Applied to Document Recognition. Proceedings of the IEEE, 1998（MNIST）.</li>
+          <li>PyTorch <a href="https://github.com/pytorch/examples/tree/main/siamese_network">Siamese network 範例</a>（BSD-3-Clause）.</li>
+        </ol>
+        <div class="panel resources">
+          <h3>個人貢獻</h3>
+          <p>我沿用 pytorch/examples 的 <code>main.py</code> 且未做修改，並在 <code>experiments.py</code> 中保留相同的模型、損失函數、最佳化器與排程。我新增了固定測試 pair、Fashion-MNIST 支援、類別 holdout 的訓練與測試、<code>|f1 − f2|</code> head、ROC-AUC、分數直方圖、t-SNE 圖、錯誤案例圖與各實驗的 CSV 紀錄。全部六組實驗由我執行，並完成結果分析與撰寫。程式與文件撰寫過程中有使用 AI 工具輔助。</p>
+        </div>
+      </section>
+
+      <footer>EEB532 圖形識別 · 林晏辰（s1154853）· <a href="https://isackf.github.io/oseeb310-final-report-page/">報告版面參考：Isack Farady</a></footer>
+    </article>
+  </main>
+
+  <script>
+    // 圖片路徑（相對於本檔案，即 repository 根目錄）
+    const figureFiles = {
+      trainingCurves: "results/mnist_concat/fig_curves.png",
+      fashionScores: "results/fashion_concat/fig_scores_roc.png",
+      fashionTsne: "results/fashion_concat/fig_tsne.png",
+      holdoutScores: "results/mnist_concat_holdout789/fig_scores_roc.png",
+      holdoutTsne: "results/mnist_concat_holdout789/fig_tsne.png",
+      failureCases: "results/fashion_concat/fig_failures_seen.png",
+    };
+
+    // repository 中的檔案連結
+    const materialLinks = {
+      repository: "README.md",
+      slides: "slides/",
+      supportingPaper: "papers/",
+    };
+
+    for (const placeholder of document.querySelectorAll("[data-figure]")) {
+      const path = figureFiles[placeholder.dataset.figure];
+      if (!path) continue;
+
+      const title = placeholder.closest(".result").querySelector("h3").textContent;
+      const link = document.createElement("a");
+      const img = document.createElement("img");
+
+      link.href = path;
+      link.className = "figure-link";
+      link.setAttribute("aria-label", "檢視完整圖片：" + title);
+      img.alt = placeholder.querySelector("strong").textContent.replace(/^加入\s*/, "");
+      img.decoding = "async";
+
+      img.addEventListener("load", () => {
+        link.append(img);
+        placeholder.replaceWith(link);
+      }, { once: true });
+
+      img.addEventListener("error", () => {
+        placeholder.lastElementChild.textContent = "圖片無法載入，請確認路徑設定。";
+      }, { once: true });
+
+      img.src = path;
+    }
+
+    for (const label of document.querySelectorAll("[data-resource]")) {
+      const url = materialLinks[label.dataset.resource];
+      if (!url) continue;
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.textContent = label.textContent.split(" · ")[0];
+      label.replaceWith(link);
+    }
+
+    const nav = document.getElementById("report-nav");
+    const menu = document.getElementById("menu-toggle");
+    const mobile = window.matchMedia("(max-width: 48rem)");
+    const navLinks = [...nav.querySelectorAll("a")];
+
+    function setMenu(open) {
+      nav.dataset.collapsed = String(!open);
+      menu.setAttribute("aria-expanded", String(open));
+    }
+
+    function highlightSection() {
+      const target = window.location.hash || "#overview";
+      for (const link of navLinks) {
+        if (link.hash === target) link.setAttribute("aria-current", "location");
+        else link.removeAttribute("aria-current");
+      }
+    }
+
+    menu.hidden = false;
+    setMenu(!mobile.matches);
+    mobile.addEventListener("change", () => setMenu(!mobile.matches));
+    menu.addEventListener("click", () => setMenu(nav.dataset.collapsed === "true"));
+
+    nav.addEventListener("click", (event) => {
+      if (mobile.matches && event.target.closest("a")) setMenu(false);
+    });
+
+    window.addEventListener("hashchange", highlightSection);
+    highlightSection();
+  </script>
+</body>
+</html>

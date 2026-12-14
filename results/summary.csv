@@ -1,0 +1,6 @@
+run,dataset,head,holdout,epochs,seed,train_time_s,seen_acc,seen_auc,seen_errors,unseen_acc,unseen_auc,unseen_errors
+mnist_concat,mnist,concat,,14,1,270.4,0.9956,0.9998,44/10000,,,
+fashion_concat,fashion,concat,,14,1,285.8,0.9483,0.9903,517/10000,,,
+fashion_absdiff,fashion,absdiff,,14,1,283.7,0.9457,0.989,543/10000,,,
+mnist_concat_holdout789,mnist,concat,"7,8,9",14,1,270.9,0.9976,1.0,24/10000,0.7302,0.7815,2698/10000
+mnist_absdiff_holdout789,mnist,absdiff,"7,8,9",14,1,279.6,0.9972,0.9997,28/10000,0.6036,0.6433,3964/10000

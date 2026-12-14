@@ -1,0 +1,28 @@
+{
+  "run": "fashion_concat",
+  "dataset": "fashion",
+  "head": "concat",
+  "holdout": "",
+  "epochs": 14,
+  "seed": 1,
+  "train_time_s": 285.8,
+  "seen_acc": 0.9483,
+  "seen_auc": 0.9903,
+  "seen_errors": "517/10000",
+  "args": {
+    "dataset": "fashion",
+    "head": "concat",
+    "holdout": "",
+    "epochs": 14,
+    "batch_size": 64,
+    "lr": 1.0,
+    "gamma": 0.7,
+    "train_pairs": 60000,
+    "test_pairs": 10000,
+    "seed": 1,
+    "data": "../data",
+    "out": "results",
+    "name": null,
+    "log_every": 100
+  }
+}
