@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="EEB532 圖形識別期末專題報告：以 Siamese network 進行影像相似度與度量學習。">
-  <title>以 Siamese Network 進行影像相似度與度量學習 | EEB532 期末專題</title>
+  <meta name="description" content="EEB532 Pattern Recognition final project report: image similarity and metric learning with a Siamese network.">
+  <title>Image Similarity with a Siamese Network | EEB532 Final Project</title>
   <style>
     :root {
       color-scheme: light;
@@ -151,90 +151,90 @@
   </style>
 </head>
 <body>
-  <a class="skip" href="#overview">跳至報告內容</a>
-  <aside class="sidebar" aria-label="報告導覽">
+  <a class="skip" href="#overview">Skip to report</a>
+  <aside class="sidebar" aria-label="Report navigation">
     <div class="sidebar-top">
       <a class="brand" href="#overview">
         <span class="brand-mark" aria-hidden="true">PR</span>
-        <span><strong>EEB532 期末專題</strong><small>圖形識別</small></span>
+        <span><strong>EEB532 Final Project</strong><small>Pattern Recognition</small></span>
       </a>
-      <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="report-nav" aria-expanded="true" hidden>目錄</button>
+      <button class="menu-toggle" id="menu-toggle" type="button" aria-controls="report-nav" aria-expanded="true" hidden>Contents</button>
     </div>
 
-    <nav id="report-nav" aria-label="報告章節">
-      <p class="nav-title">專題報告</p>
+    <nav id="report-nav" aria-label="Report sections">
+      <p class="nav-title">Project report</p>
       <ol class="nav-list">
-        <li><a href="#overview">概述</a></li>
-        <li><a href="#questions">研究問題</a></li>
-        <li><a href="#dataset">資料集</a></li>
-        <li><a href="#methods">研究方法</a></li>
-        <li><a href="#results">結果與圖表</a></li>
-        <li><a href="#discussion">討論</a></li>
-        <li><a href="#learning">學習心得</a></li>
-        <li><a href="#conclusion">結論</a></li>
-        <li><a href="#reproduce">重現方式</a></li>
-        <li><a href="#references">參考文獻</a></li>
+        <li><a href="#overview">Overview</a></li>
+        <li><a href="#questions">Research questions</a></li>
+        <li><a href="#dataset">Dataset</a></li>
+        <li><a href="#methods">Methodology</a></li>
+        <li><a href="#results">Results &amp; figures</a></li>
+        <li><a href="#discussion">Discussion</a></li>
+        <li><a href="#learning">What I learned</a></li>
+        <li><a href="#conclusion">Conclusion</a></li>
+        <li><a href="#reproduce">Reproduce</a></li>
+        <li><a href="#references">References</a></li>
       </ol>
     </nav>
 
-    <div class="sidebar-note"><p><strong>個人專題</strong><br>Topic 1 · 影像相似度與度量學習</p></div>
+    <div class="sidebar-note"><p><strong>Individual project</strong><br>Topic 1 · Image Similarity and Metric Learning</p></div>
   </aside>
 
   <main>
     <article class="report">
       <section class="overview" id="overview" aria-labelledby="report-title">
         <p class="eyebrow">Pattern Recognition / Final Project / Topic 1</p>
-        <h1 id="report-title">影像相似度與度量學習 <em>以 Siamese Network 實作</em></h1>
-        <p class="lead">Siamese 網路能多準確地判斷兩張影像是否屬於同一類別？對於訓練時從未看過的類別，它學到的相似度是否仍然有效？</p>
+        <h1 id="report-title">Image similarity and metric learning <em>with a Siamese network</em></h1>
+        <p class="lead">How well does a Siamese network learn to tell whether two images belong to the same class, and does that similarity still work for classes it never saw during training?</p>
         <dl class="meta">
-          <div><dt>學生</dt><dd>林晏辰</dd></div>
-          <div><dt>學號</dt><dd>s1154853</dd></div>
-          <div><dt>工具</dt><dd>Python 3.14 · PyTorch 2.15 · RTX 4070</dd></div>
+          <div><dt>Student</dt><dd>Lin Yen-Chen (林晏辰)</dd></div>
+          <div><dt>Student ID</dt><dd>s1154853</dd></div>
+          <div><dt>Tools</dt><dd>Python 3.14 · PyTorch 2.15 · RTX 4070</dd></div>
         </dl>
         <div class="note">
-          <strong>摘要</strong>
-          <p>我執行了 PyTorch 官方的 Siamese network 範例，重現其在 MNIST 上的結果（pair 準確率 99.56%），並加入固定測試 pair、Fashion-MNIST、另一種分支合併方式，以及未見類別的 holdout 測試。訓練時排除的數字，其準確率降至 73.02%，顯示模型學到的相似度在很大程度上綁定於訓練類別。</p>
+          <strong>Summary</strong>
+          <p>I ran the official PyTorch Siamese network example, reproduced its MNIST result (99.56% pair accuracy), and extended it with fixed test pairs, Fashion-MNIST, a second way of combining the two branches, and a hold-out test on unseen digits. Accuracy on digits that were left out of training fell to 73.02%, which shows that the learned similarity is largely tied to the training classes.</p>
         </div>
       </section>
 
       <section id="questions" aria-labelledby="questions-title">
         <p class="eyebrow">Background</p>
-        <h2 id="questions-title">前言</h2>
-        <p class="intro">Siamese 網路讓兩張影像通過同一個共享權重的網路，因此兩者會被映射到同一個 embedding 空間。接著由一個小型的 head 比較兩個 embedding，輸出 0 到 1 之間的相似度分數。模型學的不是預測固定的類別，而是判斷兩個輸入是否相符。理論上，這讓它能比較從未看過的類別，這也是 Koch et al. (2015) 的核心想法。</p>
+        <h2 id="questions-title">Introduction</h2>
+        <p class="intro">A Siamese network passes two images through the same network with shared weights, so both images are mapped into the same embedding space. A small head then compares the two embeddings and outputs a similarity score between 0 and 1. Instead of predicting a fixed class, the model learns whether two inputs match. In principle this lets it compare images from classes it has never seen, which is the main idea behind Koch et al. (2015).</p>
         <div class="columns">
           <div class="panel">
-            <p class="tag">研究問題 1</p>
-            <h3>網路能多準確地區分同類與不同類的 pair？</h3>
-            <p>在固定的測試 pair 上計算準確率、ROC-AUC 與分數分布，並比較簡單的資料集（MNIST）與較難的資料集（Fashion-MNIST）。</p>
+            <p class="tag">Research question 1</p>
+            <h3>How well does the network separate matching and non-matching pairs?</h3>
+            <p>Measure accuracy, ROC-AUC and the score distributions on fixed test pairs, and compare an easy dataset (MNIST) with a harder one (Fashion-MNIST).</p>
           </div>
           <div class="panel">
-            <p class="tag">研究問題 2</p>
-            <h3>學到的相似度對沒看過的類別是否有效？</h3>
-            <p>只用數字 0–6 訓練，再以數字 7、8、9 的 pair 測試。並比較原始的串接 head 與 Koch et al. 使用的 <code>|f1 − f2|</code> head。</p>
+            <p class="tag">Research question 2</p>
+            <h3>Does the learned similarity work on unseen classes?</h3>
+            <p>Train on digits 0–6 only and test on pairs of digits 7, 8 and 9. Compare the original concatenation head with the <code>|f1 − f2|</code> head used by Koch et al.</p>
           </div>
         </div>
       </section>
 
       <section id="dataset" aria-labelledby="dataset-title">
         <p class="eyebrow">Data</p>
-        <h2 id="dataset-title">資料集與前處理</h2>
-        <p class="intro">兩個資料集都透過 torchvision 自動下載。模型的輸入是影像 pair，而不是單張影像。</p>
+        <h2 id="dataset-title">Dataset and preparation</h2>
+        <p class="intro">Both datasets are loaded with torchvision and downloaded automatically. The model receives image pairs, not single images.</p>
         <div class="columns">
           <div class="panel">
-            <h3>資料概況</h3>
+            <h3>Data profile</h3>
             <dl class="profile">
-              <div><dt>來源與授權</dt><dd>MNIST（LeCun et al.，透過 torchvision）與 Fashion-MNIST（Xiao et al., 2017，MIT 授權）</dd></div>
-              <div><dt>訓練影像</dt><dd>每個資料集 60,000 張（10 個類別）。Holdout 實驗只使用數字 0–6，共 41,935 張。</dd></div>
-              <div><dt>測試影像</dt><dd>每個資料集 10,000 張。數字 7、8、9 共 3,011 張，用於未見類別測試。</dd></div>
-              <div><dt>模型輸入</dt><dd>1 × 28 × 28 灰階影像組成的 pair</dd></div>
+              <div><dt>Source and license</dt><dd>MNIST (LeCun et al., via torchvision) and Fashion-MNIST (Xiao et al., 2017, MIT license)</dd></div>
+              <div><dt>Training images</dt><dd>60,000 per dataset (10 classes). Hold-out runs use only digits 0–6: 41,935 images.</dd></div>
+              <div><dt>Test images</dt><dd>10,000 per dataset. Digits 7, 8 and 9 give 3,011 test images for the unseen-class test.</dd></div>
+              <div><dt>Model input</dt><dd>Pairs of 1 × 28 × 28 grayscale images</dd></div>
             </dl>
           </div>
           <div class="panel">
-            <h3>前處理與 pair 產生</h3>
+            <h3>Preprocessing and pairs</h3>
             <ul>
-              <li>像素值從 0–255 縮放到 0–1，與 <code>main.py</code> 的 <code>transforms.ToTensor()</code> 相同。未做縮放、裁切或資料增強。</li>
-              <li>訓練：每個 epoch 重新隨機產生 60,000 組 pair，一半同類（目標值 1）、一半不同類（目標值 0）。</li>
-              <li>測試：以 seed 12345 只產生一次 10,000 組平衡的 pair，所有 epoch 與實驗都重複使用。原始程式每次都會重新隨機產生測試 pair。</li>
+              <li>Pixels are scaled from 0–255 to 0–1, the same as <code>transforms.ToTensor()</code> in <code>main.py</code>. No resizing, cropping or augmentation.</li>
+              <li>Training: 60,000 new random pairs every epoch, half same-class (target 1) and half different-class (target 0).</li>
+              <li>Testing: 10,000 balanced pairs generated once with seed 12345 and reused for every epoch and run. The original script draws new random test pairs each time.</li>
             </ul>
           </div>
         </div>
@@ -242,49 +242,53 @@
 
       <section id="methods" aria-labelledby="methods-title">
         <p class="eyebrow">Approach</p>
-        <h2 id="methods-title">研究方法</h2>
-        <ol class="flow" aria-label="實驗流程">
-          <li><strong>執行原始程式</strong><span>main.py，MNIST，14 個 epoch</span></li>
-          <li><strong>固定評估方式</strong><span>每組實驗使用同一批 10,000 組測試 pair</span></li>
-          <li><strong>執行延伸實驗</strong><span>資料集、head 與 holdout 的變化</span></li>
-          <li><strong>分析結果</strong><span>準確率、AUC、分數、t-SNE、錯誤案例</span></li>
+        <h2 id="methods-title">Methodology</h2>
+        <ol class="flow" aria-label="Experimental workflow">
+          <li><strong>Run the original</strong><span>main.py on MNIST, 14 epochs</span></li>
+          <li><strong>Fix the evaluation</strong><span>Same 10,000 test pairs for every run</span></li>
+          <li><strong>Run experiments</strong><span>Dataset, head and hold-out variants</span></li>
+          <li><strong>Analyse outputs</strong><span>Accuracy, AUC, scores, t-SNE, mistakes</span></li>
         </ol>
         <div class="columns">
           <div class="panel">
-            <h3>共享權重的分支與 embedding</h3>
-            <p>兩張影像都經過同一個 <code>forward_once()</code> 函式：一個隨機初始化的 ResNet-18，第一層卷積改為單通道，並移除分類層。每張影像會變成一個 512 維的 embedding。因為權重是共享的，兩個 embedding 可以直接比較。</p>
+            <h3>Shared-weight branches and embeddings</h3>
+            <p>Both images go through the same <code>forward_once()</code> function: a ResNet-18 with random initialisation, a one-channel first convolution and no classification layer. Each image becomes a 512-dimensional embedding. Because the weights are shared, the two embeddings are directly comparable.</p>
           </div>
           <div class="panel">
-            <h3>相似度分數與訓練損失</h3>
-            <p>原始 head 將兩個 embedding 串接成 1,024 個數值；<code>absdiff</code> 版本則使用 <code>|f1 − f2|</code>。接著經過兩層線性層與 sigmoid 產生分數。訓練時以二元交叉熵（<code>nn.BCELoss</code>）比較分數與 1/0 的目標值，分數大於 0.5 即預測為「同一類」。</p>
+            <h3>Similarity score and training loss</h3>
+            <p>The original head concatenates the embeddings into 1,024 values; the <code>absdiff</code> variant uses <code>|f1 − f2|</code>. Two linear layers and a sigmoid produce the score. Training minimises binary cross-entropy (<code>nn.BCELoss</code>) against the 1/0 target, and a score above 0.5 is predicted as "same class".</p>
           </div>
         </div>
+        <figure class="method-details">
+          <a class="figure-link" href="results/architecture.png"><img src="results/architecture.png" alt="ResNet-18 Siamese network architecture" style="max-height:44rem"></a>
+          <figcaption>Model architecture. Both images pass through the same ResNet-18 (shared weights), each becoming a 512-D embedding. The two embeddings are combined (A: concatenation, B: |f1 − f2|), and two linear layers with a sigmoid give the similarity score.</figcaption>
+        </figure>
         <div class="method-details">
-          <h3>訓練設定</h3>
+          <h3>Training configuration</h3>
           <div class="table-wrap">
-            <table aria-label="訓練設定">
-              <thead><tr><th scope="col">設定</th><th scope="col">使用值</th></tr></thead>
+            <table aria-label="Training configuration">
+              <thead><tr><th scope="col">Setting</th><th scope="col">Value used</th></tr></thead>
               <tbody>
-                <tr><th scope="row">Embedding 維度與影像大小</th><td>每張影像 512 維；輸入 1 × 28 × 28</td></tr>
-                <tr><th scope="row">Epoch 數與 batch size</th><td>14 個 epoch；batch size 64；每個 epoch 60,000 組訓練 pair</td></tr>
-                <tr><th scope="row">最佳化器與學習率</th><td>Adadelta，lr 1.0；StepLR，每個 epoch gamma 0.7</td></tr>
-                <tr><th scope="row">隨機種子與模型檢查點</th><td>訓練 seed 1；測試 pair seed 12345；使用第 14 個 epoch 的最終模型；每個 epoch 記錄指標</td></tr>
-                <tr><th scope="row">實作</th><td>pytorch/examples 的 <code>main.py</code>（未修改），以及我撰寫的 <code>experiments.py</code>（模型、損失函數、最佳化器與排程皆相同）</td></tr>
+                <tr><th scope="row">Embedding size and image size</th><td>512 per image; 1 × 28 × 28 input</td></tr>
+                <tr><th scope="row">Epochs and batch size</th><td>14 epochs; batch size 64; 60,000 training pairs per epoch</td></tr>
+                <tr><th scope="row">Optimizer and learning rate</th><td>Adadelta, lr 1.0; StepLR with gamma 0.7 after every epoch</td></tr>
+                <tr><th scope="row">Random seed and checkpoints</th><td>Seed 1 for training; seed 12345 for test pairs; final model after epoch 14; metrics recorded every epoch</td></tr>
+                <tr><th scope="row">Implementation</th><td><code>main.py</code> from pytorch/examples (unchanged) and my <code>experiments.py</code>, which keeps the same model, loss, optimizer and schedule</td></tr>
               </tbody>
             </table>
           </div>
         </div>
         <div class="method-details">
-          <h3>實驗設計</h3>
+          <h3>Experiments</h3>
           <div class="table-wrap">
-            <table aria-label="實驗設計">
-              <thead><tr><th scope="col">實驗</th><th scope="col">資料集</th><th scope="col">Head</th><th scope="col">訓練類別</th><th scope="col">回答的問題</th></tr></thead>
+            <table aria-label="Experiments">
+              <thead><tr><th scope="col">Run</th><th scope="col">Dataset</th><th scope="col">Head</th><th scope="col">Training classes</th><th scope="col">Question</th></tr></thead>
               <tbody>
-                <tr><th scope="row"><code>mnist_concat</code></th><td>MNIST</td><td>串接</td><td>全部 10 類</td><td>以固定 pair 重現原始結果</td></tr>
-                <tr><th scope="row"><code>fashion_concat</code></th><td>Fashion-MNIST</td><td>串接</td><td>全部 10 類</td><td>RQ1：資料集難度的影響</td></tr>
-                <tr><th scope="row"><code>fashion_absdiff</code></th><td>Fashion-MNIST</td><td>|f1 − f2|</td><td>全部 10 類</td><td>RQ1：head 的影響</td></tr>
-                <tr><th scope="row"><code>mnist_concat_holdout789</code></th><td>MNIST</td><td>串接</td><td>0–6</td><td>RQ2：未見類別</td></tr>
-                <tr><th scope="row"><code>mnist_absdiff_holdout789</code></th><td>MNIST</td><td>|f1 − f2|</td><td>0–6</td><td>RQ2：head 對未見類別的影響</td></tr>
+                <tr><th scope="row"><code>mnist_concat</code></th><td>MNIST</td><td>concat</td><td>all 10</td><td>Reproduce the original with fixed pairs</td></tr>
+                <tr><th scope="row"><code>fashion_concat</code></th><td>Fashion-MNIST</td><td>concat</td><td>all 10</td><td>RQ1: effect of a harder dataset</td></tr>
+                <tr><th scope="row"><code>fashion_absdiff</code></th><td>Fashion-MNIST</td><td>|f1 − f2|</td><td>all 10</td><td>RQ1: effect of the head</td></tr>
+                <tr><th scope="row"><code>mnist_concat_holdout789</code></th><td>MNIST</td><td>concat</td><td>0–6</td><td>RQ2: unseen classes</td></tr>
+                <tr><th scope="row"><code>mnist_absdiff_holdout789</code></th><td>MNIST</td><td>|f1 − f2|</td><td>0–6</td><td>RQ2: head on unseen classes</td></tr>
               </tbody>
             </table>
           </div>
@@ -293,107 +297,107 @@
 
       <section id="results" aria-labelledby="results-title">
         <p class="eyebrow">Results</p>
-        <h2 id="results-title">結果與分析</h2>
-        <p class="intro">所有測試集的 pair 都是同類、不同類各半，因此隨機猜測的準確率為 50%。每種設定都以 seed 1 執行一次。</p>
+        <h2 id="results-title">Results and analysis</h2>
+        <p class="intro">All test sets contain balanced pairs, so 50% accuracy is chance level. Each setting was run once with seed 1.</p>
         <div class="method-details">
           <div class="table-wrap">
-            <table aria-label="實驗結果">
-              <thead><tr><th scope="col">實驗</th><th scope="col">測試 pair</th><th scope="col">準確率</th><th scope="col">ROC-AUC</th><th scope="col">錯誤數</th></tr></thead>
+            <table aria-label="Results">
+              <thead><tr><th scope="col">Run</th><th scope="col">Test pairs</th><th scope="col">Accuracy</th><th scope="col">ROC-AUC</th><th scope="col">Errors</th></tr></thead>
               <tbody>
-                <tr><th scope="row"><code>main.py</code>（原始）</th><td>隨機，全部數字</td><td>99.55%</td><td>–</td><td>45 / 10,000</td></tr>
-                <tr><th scope="row"><code>mnist_concat</code></th><td>固定，全部數字</td><td>99.56%</td><td>0.9998</td><td>44 / 10,000</td></tr>
-                <tr><th scope="row"><code>fashion_concat</code></th><td>固定，全部衣物</td><td>94.83%</td><td>0.9903</td><td>517 / 10,000</td></tr>
-                <tr><th scope="row"><code>fashion_absdiff</code></th><td>固定，全部衣物</td><td>94.57%</td><td>0.9890</td><td>543 / 10,000</td></tr>
-                <tr><th scope="row" rowspan="2"><code>mnist_concat_holdout789</code></th><td>看過的數字 0–6</td><td>99.76%</td><td>1.0000</td><td>24 / 10,000</td></tr>
-                <tr><td><strong>沒看過的數字 7–9</strong></td><td><strong>73.02%</strong></td><td><strong>0.7815</strong></td><td><strong>2,698 / 10,000</strong></td></tr>
-                <tr><th scope="row" rowspan="2"><code>mnist_absdiff_holdout789</code></th><td>看過的數字 0–6</td><td>99.72%</td><td>0.9997</td><td>28 / 10,000</td></tr>
-                <tr><td><strong>沒看過的數字 7–9</strong></td><td><strong>60.36%</strong></td><td><strong>0.6433</strong></td><td><strong>3,964 / 10,000</strong></td></tr>
+                <tr><th scope="row"><code>main.py</code> (original)</th><td>random, all digits</td><td>99.55%</td><td>–</td><td>45 / 10,000</td></tr>
+                <tr><th scope="row"><code>mnist_concat</code></th><td>fixed, all digits</td><td>99.56%</td><td>0.9998</td><td>44 / 10,000</td></tr>
+                <tr><th scope="row"><code>fashion_concat</code></th><td>fixed, all items</td><td>94.83%</td><td>0.9903</td><td>517 / 10,000</td></tr>
+                <tr><th scope="row"><code>fashion_absdiff</code></th><td>fixed, all items</td><td>94.57%</td><td>0.9890</td><td>543 / 10,000</td></tr>
+                <tr><th scope="row" rowspan="2"><code>mnist_concat_holdout789</code></th><td>seen digits 0–6</td><td>99.76%</td><td>1.0000</td><td>24 / 10,000</td></tr>
+                <tr><td><strong>unseen digits 7–9</strong></td><td><strong>73.02%</strong></td><td><strong>0.7815</strong></td><td><strong>2,698 / 10,000</strong></td></tr>
+                <tr><th scope="row" rowspan="2"><code>mnist_absdiff_holdout789</code></th><td>seen digits 0–6</td><td>99.72%</td><td>0.9997</td><td>28 / 10,000</td></tr>
+                <tr><td><strong>unseen digits 7–9</strong></td><td><strong>60.36%</strong></td><td><strong>0.6433</strong></td><td><strong>3,964 / 10,000</strong></td></tr>
               </tbody>
             </table>
           </div>
         </div>
         <div class="result-list">
           <article class="result" id="figure-01">
-            <p class="tag">圖 1 · 訓練過程</p>
-            <h3>Loss 與測試準確率在訓練中如何變化？</h3>
+            <p class="tag">Figure 1 · Training behavior</p>
+            <h3>How do loss and test accuracy change during training?</h3>
             <figure>
-              <div class="placeholder" data-figure="trainingCurves"><span><strong>加入 MNIST 訓練曲線</strong></span><span>results/mnist_concat/fig_curves.png</span></div>
-              <figcaption><code>mnist_concat</code> 在 14 個 epoch 中的訓練 loss、測試 loss（對數刻度）、測試準確率與 ROC-AUC。最終模型在固定測試 pair 上達到 99.56% 準確率與 0.9998 AUC，與原始程式的 99.55% 一致。</figcaption>
+              <div class="placeholder" data-figure="trainingCurves"><span><strong>Add MNIST training curves</strong></span><span>results/mnist_concat/fig_curves.png</span></div>
+              <figcaption>Training loss, test loss (log scale), test accuracy and ROC-AUC for <code>mnist_concat</code> over 14 epochs. The final model reaches 99.56% accuracy and 0.9998 AUC on the fixed test pairs, matching the 99.55% of the original script.</figcaption>
             </figure>
           </article>
           <article class="result" id="figure-02">
-            <p class="tag">圖 2 · 研究問題 1</p>
-            <h3>同類與不同類的 pair 分得多開？</h3>
+            <p class="tag">Figure 2 · Research question 1</p>
+            <h3>How well are matching and non-matching pairs separated?</h3>
             <figure>
-              <div class="placeholder" data-figure="fashionScores"><span><strong>加入 Fashion-MNIST 分數直方圖與 ROC 曲線</strong></span><span>results/fashion_concat/fig_scores_roc.png</span></div>
-              <figcaption>左：<code>fashion_concat</code> 中同類與不同類測試 pair 的相似度分數，以及 0.5 的判斷門檻。右：ROC 曲線（AUC 0.9903）。落在 0.5 錯誤一側的 pair，就是那 517 個錯誤。</figcaption>
+              <div class="placeholder" data-figure="fashionScores"><span><strong>Add Fashion-MNIST score histogram and ROC curve</strong></span><span>results/fashion_concat/fig_scores_roc.png</span></div>
+              <figcaption>Left: similarity scores of same-class and different-class test pairs for <code>fashion_concat</code>, with the 0.5 threshold. Right: ROC curve (AUC 0.9903). Pairs that fall on the wrong side of 0.5 make up the 517 errors.</figcaption>
             </figure>
           </article>
           <article class="result" id="figure-03">
-            <p class="tag">圖 3 · 研究問題 1</p>
-            <h3>各類別在 embedding 空間中如何分布？</h3>
+            <p class="tag">Figure 3 · Research question 1</p>
+            <h3>How are the classes arranged in the embedding space?</h3>
             <figure>
-              <div class="placeholder" data-figure="fashionTsne"><span><strong>加入 Fashion-MNIST t-SNE</strong></span><span>results/fashion_concat/fig_tsne.png</span></div>
-              <figcaption>2,000 張 Fashion-MNIST 測試影像的 512 維 embedding 經 t-SNE 降維，依類別上色。在圖中互相重疊的類別，就是模型最容易混淆的類別。</figcaption>
+              <div class="placeholder" data-figure="fashionTsne"><span><strong>Add Fashion-MNIST t-SNE</strong></span><span>results/fashion_concat/fig_tsne.png</span></div>
+              <figcaption>t-SNE of the 512-dimensional embeddings of 2,000 Fashion-MNIST test images, coloured by class. Classes that overlap in this plot are the ones the model is most likely to confuse.</figcaption>
             </figure>
           </article>
           <article class="result" id="figure-04">
-            <p class="tag">圖 4 · 研究問題 2</p>
-            <h3>看過與沒看過的數字，分數有何不同？</h3>
+            <p class="tag">Figure 4 · Research question 2</p>
+            <h3>Do seen and unseen digits receive different scores?</h3>
             <figure>
-              <div class="placeholder" data-figure="holdoutScores"><span><strong>加入 holdout 分數直方圖與 ROC 曲線</strong></span><span>results/mnist_concat_holdout789/fig_scores_roc.png</span></div>
-              <figcaption>以數字 0–6 訓練的模型之分數分布與 ROC 曲線。在看過的數字上 AUC 為 1.0000；在沒看過的數字 7、8、9 上降至 0.7815，準確率也從 99.76% 降到 73.02%。</figcaption>
+              <div class="placeholder" data-figure="holdoutScores"><span><strong>Add hold-out score histogram and ROC curves</strong></span><span>results/mnist_concat_holdout789/fig_scores_roc.png</span></div>
+              <figcaption>Scores and ROC curves for the model trained on digits 0–6. On seen digits the AUC is 1.0000; on unseen digits 7, 8 and 9 it falls to 0.7815, and accuracy falls from 99.76% to 73.02%.</figcaption>
             </figure>
           </article>
           <article class="result" id="figure-05">
-            <p class="tag">圖 5 · 研究問題 2</p>
-            <h3>沒看過的數字落在 embedding 空間的哪裡？</h3>
+            <p class="tag">Figure 5 · Research question 2</p>
+            <h3>Where do the unseen digits land in the embedding space?</h3>
             <figure>
-              <div class="placeholder" data-figure="holdoutTsne"><span><strong>加入 holdout t-SNE</strong></span><span>results/mnist_concat_holdout789/fig_tsne.png</span></div>
-              <figcaption>Holdout 模型對 2,000 張 MNIST 測試影像的 embedding 做 t-SNE。沒看過的數字 7、8、9 以叉號標示。模型從未被訓練去安排這些數字的位置，因此它們能否自成一群，反映出相似度的可遷移程度。</figcaption>
+              <div class="placeholder" data-figure="holdoutTsne"><span><strong>Add hold-out t-SNE</strong></span><span>results/mnist_concat_holdout789/fig_tsne.png</span></div>
+              <figcaption>t-SNE of 2,000 MNIST test embeddings from the hold-out model. Unseen digits 7, 8 and 9 are marked with crosses. The model was never trained to place these digits, so how well they form their own groups shows how far its similarity transfers.</figcaption>
             </figure>
           </article>
           <article class="result" id="figure-06">
-            <p class="tag">圖 6 · 限制</p>
-            <h3>網路在哪些地方犯下最有把握的錯誤？</h3>
+            <p class="tag">Figure 6 · Limitations</p>
+            <h3>Where does the network make its most confident mistakes?</h3>
             <figure>
-              <div class="placeholder" data-figure="failureCases"><span><strong>加入 Fashion-MNIST 錯誤案例</strong></span><span>results/fashion_concat/fig_failures_seen.png</span></div>
-              <figcaption><code>fashion_concat</code> 中分數離 0.5 最遠的 8 組錯誤測試 pair。每一欄是一組 pair，標示其真實關係與分數。</figcaption>
+              <div class="placeholder" data-figure="failureCases"><span><strong>Add Fashion-MNIST failure cases</strong></span><span>results/fashion_concat/fig_failures_seen.png</span></div>
+              <figcaption>The eight wrong test pairs of <code>fashion_concat</code> whose scores were furthest from 0.5. Each column shows one pair, its true relation and its score.</figcaption>
             </figure>
           </article>
         </div>
       </section>
 
       <section id="discussion" aria-labelledby="discussion-title">
-        <h2 id="discussion-title">討論</h2>
+        <h2 id="discussion-title">Discussion</h2>
         <div class="writeups">
-          <div class="panel"><h3>Pair 區分能力與資料集難度（RQ1）</h3><p>在 MNIST 上，網路幾乎能完美區分同類與不同類的 pair：準確率 99.56%、AUC 0.9998，10,000 組中只錯 44 組。固定測試 pair 後，結果與原始程式（99.55%）相同，可見原程式回報的準確率是可靠的。換到 Fashion-MNIST 後，錯誤數增加到 517，最終測試 loss（0.141）約為訓練 loss（0.075）的兩倍，代表模型對新的衣物影像 pair 的泛化能力較差。</p></div>
-          <div class="panel"><h3>對未見類別的相似度（RQ2）</h3><p>Holdout 實驗給出了最明確的結果。以數字 0–6 訓練後，模型在這些數字上幾乎全對（99.76%），但在數字 7、8、9 的 pair 上只有 73.02%。雖然仍高於隨機猜測，代表學到的東西有一部分可以遷移，但大部分的相似度仍只適用於訓練類別。這與 Koch et al. 追求的目標相反：他們希望學到能套用到新類別的相似度。</p></div>
-          <div class="panel"><h3>串接與 |f1 − f2| 的比較</h3><p>我原本預期 <code>|f1 − f2|</code> head 的遷移能力會比較好，因為它只看兩個 embedding 之間的差異。在 Fashion-MNIST 上兩者幾乎相同（94.83% 與 94.57%）。但在沒看過的數字上，<code>|f1 − f2|</code> 明顯較差（60.36% 與 73.02%），其未見類別的測試 loss 也較高（1.26 與 0.74），代表它有許多錯誤是在高度自信的情況下發生的。可能的原因如下，但這些實驗無法證實：訓練類別只有 7 個，而 Koch et al. 使用數百種 Omniglot 字元訓練；我的 head 有兩層且沒有正規化或資料增強，與論文不同；每種設定都只跑一個 seed。</p></div>
+          <div class="panel"><h3>Pair separation and dataset difficulty (RQ1)</h3><p>On MNIST the network separates matching and non-matching pairs almost perfectly: 99.56% accuracy and 0.9998 AUC, with 44 errors out of 10,000. Fixing the test pairs did not change the result of the original script (99.55%), so its reported accuracy is reliable. On Fashion-MNIST the error count grows to 517 and the final test loss (0.141) is about twice the training loss (0.075), so the model generalises less well to new pairs of clothing images.</p></div>
+          <div class="panel"><h3>Similarity on unseen classes (RQ2)</h3><p>The hold-out experiment gives the clearest result. Trained on digits 0–6, the model is almost perfect on those digits (99.76%) but reaches only 73.02% on pairs of digits 7, 8 and 9. It is still better than chance, so some of what it learned transfers, but much of the learned similarity is specific to the training classes. Koch et al. aim for the opposite: a similarity that works on new classes.</p></div>
+          <div class="panel"><h3>Concatenation versus |f1 − f2|</h3><p>I expected the <code>|f1 − f2|</code> head to transfer better, because it only sees the difference between the two embeddings. On Fashion-MNIST the two heads were almost equal (94.83% vs 94.57%). On unseen digits <code>|f1 − f2|</code> was clearly worse (60.36% vs 73.02%), and its unseen test loss was higher (1.26 vs 0.74), which means many of its wrong answers were made with high confidence. Possible reasons, which these runs cannot confirm: only 7 training classes, while Koch et al. trained on hundreds of Omniglot characters; my head has two layers and no regularisation or augmentation, unlike the paper; and every setting was run with one seed only.</p></div>
         </div>
       </section>
 
       <section id="learning" aria-labelledby="learning-title">
-        <h2 id="learning-title">學習心得</h2>
+        <h2 id="learning-title">What I learned</h2>
         <div class="columns">
-          <div class="panel"><h3>閱讀程式碼</h3><p><code>main.py</code> 中的 <code>forward_once()</code> 讓我理解「共享權重」在實作上的意義：只有一個 ResNet，被呼叫兩次。<code>APP_MATCHER.__getitem__</code> 則讓我發現 pair 和標籤都是即時產生的，因此每次評估的測試 pair 都不一樣。</p></div>
-          <div class="panel"><h3>解讀實驗結果</h3><p>在訓練類別上接近 100% 的準確率，其實無法說明度量學習的效果。只有在訓練時排除的類別上測試，才能看出相似度真正的泛化程度。另外，要公平比較不同實驗，固定測試 pair 是必要的。</p></div>
+          <div class="panel"><h3>Reading the code</h3><p><code>forward_once()</code> in <code>main.py</code> showed me what "shared weights" means in practice: there is only one ResNet, and it is called twice. <code>APP_MATCHER.__getitem__</code> showed that the pairs, and their labels, are generated on the fly, and that the test pairs therefore change on every evaluation.</p></div>
+          <div class="panel"><h3>Interpreting the experiment</h3><p>A test accuracy close to 100% on the training classes says little about metric learning. Only a test on classes that were held out from training showed how much the similarity really generalises. Fixed test pairs were needed to compare runs fairly.</p></div>
         </div>
       </section>
 
       <section id="conclusion" aria-labelledby="conclusion-title">
-        <h2 id="conclusion-title">結論</h2>
-        <div class="note"><p>PyTorch 的 Siamese network 能很好地比對訓練過的類別：在 MNIST 上 pair 準確率為 99.56%（圖 1），在較難的 Fashion-MNIST 上為 94.83%（圖 2、圖 3）。但其相似度只能部分遷移到未見類別：將數字 7、8、9 排除在訓練之外後，準確率降至 73.02%（圖 4、圖 5），而改用 <code>|f1 − f2|</code> head 也沒有改善。最重要的限制是每種設定只跑一次，且訓練類別數量少，因此不同 head 之間的差異需要重複實驗才能確認。</p></div>
+        <h2 id="conclusion-title">Conclusion</h2>
+        <div class="note"><p>The PyTorch Siamese network learns to match images of the classes it was trained on very well: 99.56% pair accuracy on MNIST (Figure 1) and 94.83% on the harder Fashion-MNIST (Figures 2 and 3). Its similarity transfers only partly to unseen classes: accuracy on digits 7, 8 and 9 fell to 73.02% when they were left out of training (Figures 4 and 5), and the <code>|f1 − f2|</code> head did not improve this. The most important limitation is that each setting was run once with a small number of training classes, so the differences between heads need repeated runs before they can be trusted.</p></div>
       </section>
 
       <section id="reproduce" aria-labelledby="reproduce-title">
         <p class="eyebrow">Code</p>
-        <h2 id="reproduce-title">程式碼與重現方式</h2>
-        <p class="intro">測試環境為 Windows 11、Python 3.14、PyTorch 2.15.0+cu134 與 NVIDIA GeForce RTX 4070。在此 GPU 上每組實驗約需 4.5–5 分鐘。MNIST 與 Fashion-MNIST 會自動下載到 <code>../data</code>。</p>
+        <h2 id="reproduce-title">Code and reproducibility</h2>
+        <p class="intro">Tested on Windows 11, Python 3.14, PyTorch 2.15.0+cu134 and an NVIDIA GeForce RTX 4070. Each run takes about 4.5–5 minutes on this GPU. MNIST and Fashion-MNIST are downloaded automatically to <code>../data</code>.</p>
         <ol class="steps">
-          <li>建立虛擬環境，安裝支援 CUDA 的 PyTorch，再安裝 <code>requirements.txt</code> 中的套件。</li>
-          <li>執行 <code>main.py</code>，重現原始範例。</li>
-          <li>以下列五種設定執行 <code>experiments.py</code>。每組實驗會將指標與圖表存到 <code>results/&lt;實驗名稱&gt;/</code>，並在 <code>results/summary.csv</code> 新增一列。</li>
+          <li>Create a virtual environment and install PyTorch with CUDA support, then the packages in <code>requirements.txt</code>.</li>
+          <li>Run <code>main.py</code> to reproduce the original example.</li>
+          <li>Run <code>experiments.py</code> with the five settings below. Each run saves its metrics and figures in <code>results/&lt;run&gt;/</code> and adds a row to <code>results/summary.csv</code>.</li>
         </ol>
         <pre><code>python -m venv .venv
 .venv\Scripts\Activate.ps1
@@ -408,38 +412,38 @@ python -u experiments.py --dataset fashion --head absdiff
 python -u experiments.py --dataset mnist   --head concat  --holdout 7,8,9
 python -u experiments.py --dataset mnist   --head absdiff --holdout 7,8,9</code></pre>
         <div class="panel resources">
-          <h3>繳交資料</h3>
+          <h3>Submission materials</h3>
           <ul>
-            <li><span data-resource="repository">GitHub repository 與 README · 見 README.md</span></li>
-            <li><span data-resource="slides">期末簡報 · slides/</span></li>
-            <li><span data-resource="video">示範影片 · YouTube</span></li>
-            <li><span data-resource="supportingPaper">參考論文 · papers/</span></li>
+            <li><span data-resource="repository">GitHub repository and README · github.com/Kevin-s1154853/s1154853</span></li>
+            <li><span data-resource="slides">Presentation slides · slides/</span></li>
+            <li><span data-resource="video">Demonstration video · YouTube</span></li>
+            <li><span data-resource="supportingPaper">Supporting paper(s) · papers/</span></li>
           </ul>
         </div>
       </section>
 
       <section id="references" aria-labelledby="references-title">
-        <h2 id="references-title">參考文獻與個人貢獻</h2>
+        <h2 id="references-title">References and individual contribution</h2>
         <ol class="references">
           <li>Koch, G., Zemel, R., and Salakhutdinov, R. <a href="https://www.cs.cmu.edu/~rsalakhu/papers/oneshot1.pdf">Siamese Neural Networks for One-shot Image Recognition</a>. ICML Deep Learning Workshop, 2015.</li>
           <li>Schroff, F., Kalenichenko, D., and Philbin, J. <a href="https://arxiv.org/abs/1503.03832">FaceNet: A Unified Embedding for Face Recognition and Clustering</a>. CVPR 2015.</li>
           <li>He, K., Zhang, X., Ren, S., and Sun, J. <a href="https://arxiv.org/abs/1512.03385">Deep Residual Learning for Image Recognition</a>. CVPR 2016.</li>
           <li>Xiao, H., Rasul, K., and Vollgraf, R. <a href="https://arxiv.org/abs/1708.07747">Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms</a>. 2017.</li>
-          <li>LeCun, Y., Bottou, L., Bengio, Y., and Haffner, P. Gradient-Based Learning Applied to Document Recognition. Proceedings of the IEEE, 1998（MNIST）.</li>
-          <li>PyTorch <a href="https://github.com/pytorch/examples/tree/main/siamese_network">Siamese network 範例</a>（BSD-3-Clause）.</li>
+          <li>LeCun, Y., Bottou, L., Bengio, Y., and Haffner, P. Gradient-Based Learning Applied to Document Recognition. Proceedings of the IEEE, 1998 (MNIST).</li>
+          <li>PyTorch <a href="https://github.com/pytorch/examples/tree/main/siamese_network">Siamese network example</a> (BSD-3-Clause).</li>
         </ol>
         <div class="panel resources">
-          <h3>個人貢獻</h3>
-          <p>我沿用 pytorch/examples 的 <code>main.py</code> 且未做修改，並在 <code>experiments.py</code> 中保留相同的模型、損失函數、最佳化器與排程。我新增了固定測試 pair、Fashion-MNIST 支援、類別 holdout 的訓練與測試、<code>|f1 − f2|</code> head、ROC-AUC、分數直方圖、t-SNE 圖、錯誤案例圖與各實驗的 CSV 紀錄。全部六組實驗由我執行，並完成結果分析與撰寫。程式與文件撰寫過程中有使用 AI 工具輔助。</p>
+          <h3>My individual contribution</h3>
+          <p>I reused <code>main.py</code> from pytorch/examples without changes and kept its model, loss, optimizer and schedule in <code>experiments.py</code>. I added fixed test pairs, Fashion-MNIST support, class hold-out training and testing, the <code>|f1 − f2|</code> head, ROC-AUC, score histograms, t-SNE plots, failure-case figures and per-run CSV logs. I ran all six experiments, and analysed and wrote up the results. AI tools were used to help write code and documentation.</p>
         </div>
       </section>
 
-      <footer>EEB532 圖形識別 · 林晏辰（s1154853）· <a href="https://isackf.github.io/oseeb310-final-report-page/">報告版面參考：Isack Farady</a></footer>
+      <footer>EEB532 Pattern Recognition · Lin Yen-Chen (s1154853) · <a href="https://isackf.github.io/oseeb310-final-report-page/">Report layout reference by Isack Farady</a></footer>
     </article>
   </main>
 
   <script>
-    // 圖片路徑（相對於本檔案，即 repository 根目錄）
+    // Figure paths, relative to this file (repository root).
     const figureFiles = {
       trainingCurves: "results/mnist_concat/fig_curves.png",
       fashionScores: "results/fashion_concat/fig_scores_roc.png",
@@ -449,12 +453,12 @@ python -u experiments.py --dataset mnist   --head absdiff --holdout 7,8,9</code>
       failureCases: "results/fashion_concat/fig_failures_seen.png",
     };
 
-    // repository 中的檔案連結
+    // Links to other submission materials.
     const materialLinks = {
       repository: "https://github.com/Kevin-s1154853/s1154853",
-      slides: "slides/Siamese_Network_s1154853_zh.pptx",
+      slides: "https://github.com/Kevin-s1154853/s1154853/blob/main/slides/Siamese_Network_s1154853.pptx",
       video: "https://youtu.be/OuVKyBJD62A",
-      supportingPaper: "papers/",
+      supportingPaper: "https://github.com/Kevin-s1154853/s1154853/tree/main/papers",
     };
 
     for (const placeholder of document.querySelectorAll("[data-figure]")) {
@@ -467,8 +471,8 @@ python -u experiments.py --dataset mnist   --head absdiff --holdout 7,8,9</code>
 
       link.href = path;
       link.className = "figure-link";
-      link.setAttribute("aria-label", "檢視完整圖片：" + title);
-      img.alt = placeholder.querySelector("strong").textContent.replace(/^加入\s*/, "");
+      link.setAttribute("aria-label", "View full-size figure: " + title);
+      img.alt = placeholder.querySelector("strong").textContent.replace(/^Add (a |an )?/i, "");
       img.decoding = "async";
 
       img.addEventListener("load", () => {
@@ -477,7 +481,7 @@ python -u experiments.py --dataset mnist   --head absdiff --holdout 7,8,9</code>
       }, { once: true });
 
       img.addEventListener("error", () => {
-        placeholder.lastElementChild.textContent = "圖片無法載入，請確認路徑設定。";
+        placeholder.lastElementChild.textContent = "Image unavailable. Check the configured path.";
       }, { once: true });
 
       img.src = path;
