@@ -13,7 +13,7 @@ never saw during training.
 
 * Full report (GitHub Pages): https://kevin-s1154853.github.io/s1154853/
 * Demonstration video: https://youtu.be/OuVKyBJD62A
-* Presentation slides: [`slides/Siamese_Network_s1154853.pptx`](slides/Siamese_Network_s1154853.pptx)
+* Presentation slides: [`slides/Siamese_Network_eng_s1154853.pptx`](slides/Siamese_Network_eng_s1154853.pptx)
 
 ## Repository contents
 
